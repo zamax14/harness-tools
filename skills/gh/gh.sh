@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-shot GitHub shortcuts: pass the text, the script picks flags, base branch and defaults.
-# Usage: gh.sh <pr|stack|issue|label|milestone|tag|release|repo> args...   (see SKILL.md)
+# Usage: gh.sh <branch|commit|pr|stack|issue|label|milestone|tag|release|repo> args...   (see SKILL.md)
 # A body argument of "-" is read from stdin.
 set -euo pipefail
 
@@ -8,7 +8,7 @@ die() { echo "gh.sh: $*" >&2; exit 1; }
 usage() { sed -n '2,4p' "$0" | cut -c3-; exit "${1:-0}"; }
 
 # ---------- args: positionals in P, flags in vars ----------
-P=() BASE="" BRANCH="" LABELS="" MILESTONE="" ASSIGNEE="" TITLE="" DRAFT=0 PUBLIC=0
+P=() BASE="" BRANCH="" LABELS="" MILESTONE="" ASSIGNEE="" TITLE="" DRAFT=0 PUBLIC=0 PROTECTED=0
 CMD=${1:-}; [[ -n $CMD ]] || usage 1; shift
 [[ $CMD =~ ^(-h|--help|help)$ ]] && usage
 while [[ $# -gt 0 ]]; do
@@ -21,6 +21,7 @@ while [[ $# -gt 0 ]]; do
     --title)     TITLE=${2:?--title needs a value}; shift ;;
     --draft)     DRAFT=1 ;;
     --public)    PUBLIC=1 ;;
+    --allow-protected) PROTECTED=1 ;;
     -h|--help)   usage ;;
     --*)         die "unknown option: $1" ;;
     *)           P+=("$1") ;;
@@ -53,6 +54,30 @@ milestone_titles() { gh api --paginate 'repos/{owner}/{repo}/milestones?state=al
 
 # ---------- commands ----------
 case $CMD in
+  branch)
+    in_repo; need 1 'branch <type/name>'
+    name=$(arg 0)
+    [[ $name =~ ^[a-z]+/[a-z0-9._-]+$ ]] || die "branch must look like type/name (e.g. fix/logout-hang)"
+    base=$(base_branch)
+    git show-ref -q --verify "refs/heads/$base" || git fetch -q origin "$base:$base"
+    git switch -q -c "$name" "$base"
+    echo "branch: $name (from $base)" ;;
+
+  commit)
+    in_repo; need 1 'commit "<type(scope): description>" [paths...]'
+    msg=$(arg 0)
+    [[ $msg != *$'\n'* ]] || die "commit message must be a single line (split the change into more commits)"
+    [[ $msg =~ ^(feat|fix|docs|chore|refactor|test|perf|build|ci|style|revert)(\([^\)]+\))?!?:\ .+ ]] \
+      || die "commit message must be 'type(scope): description' (feat, fix, docs, chore, refactor, test, perf, build, ci, style, revert)"
+    grep -qi 'co-authored-by' <<<"$msg" && die "no co-author trailers"
+    cur=$(git branch --show-current)
+    [[ $cur =~ ^(main|master|develop)$ && $PROTECTED -eq 0 ]] \
+      && die "on protected branch '$cur': run 'branch type/name' first, or pass --allow-protected if the user authorized it"
+    [[ ${#P[@]} -gt 1 ]] && git add -- "${P[@]:1}"
+    git diff --cached --quiet && die "nothing staged: pass the paths to commit"
+    git commit -q -m "$msg"
+    git log -1 --format='%h %s' ;;
+
   pr)
     in_repo; need 1 'pr "<title>" ["<body>"] [--base B] [--branch B] [--draft]'
     title=$(arg 0) body=$(arg 1) branch=${BRANCH:-$(git branch --show-current)}
@@ -132,5 +157,5 @@ case $CMD in
     git rev-parse -q --verify HEAD >/dev/null && args+=(--push)
     gh repo create "${args[@]}" ;;
 
-  *) die "unknown command: $CMD (pr, stack, issue, label, milestone, tag, release, repo)" ;;
+  *) die "unknown command: $CMD (branch, commit, pr, stack, issue, label, milestone, tag, release, repo)" ;;
 esac

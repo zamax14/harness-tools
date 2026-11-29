@@ -21,7 +21,17 @@ git init -q -b main "$TMP/proj"; cd "$TMP/proj"
 git remote add origin "$TMP/remote.git"; git commit -q --allow-empty -m init
 pass=0; check() { if grep -qF -- "$2" "$LOG"; then pass=$((pass + 1)); else echo "FAIL: $1"; cat "$LOG"; exit 1; fi; }
 
-git checkout -q -b feat/x
+fails() { if "$GHSH" "$@" >/dev/null 2>&1; then echo "FAIL: should fail: $*"; exit 1; else pass=$((pass + 1)); fi; }
+echo a >a.txt
+fails commit "feat(a): add a" a.txt                     # protected branch
+"$GHSH" branch feat/x >/dev/null
+[[ $(git branch --show-current) == feat/x ]] && pass=$((pass + 1))
+fails branch "Bad Name"
+fails commit "added a" a.txt                            # not conventional
+fails commit $'feat(a): add a\n\nbody' a.txt            # multi-line
+fails commit "feat(a): add a"                           # nothing staged
+"$GHSH" commit "feat(a): add a" a.txt >/dev/null
+[[ $(git log -1 --format=%B) == "feat(a): add a" ]] && pass=$((pass + 1))
 "$GHSH" pr "feat(x): add x" "body" >/dev/null
 check "pr create against default branch" "pr create --head feat/x --base main --title feat(x): add x --body body"
 git ls-remote -q --exit-code --heads origin feat/x >/dev/null && pass=$((pass + 1))
