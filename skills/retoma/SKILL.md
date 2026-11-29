@@ -20,9 +20,17 @@ Sources (use what exists):
 
 When sources disagree, trust the repo and GitHub over notes and memory, and flag the stale note.
 
-Reply in Spanish, concise, in the chat:
-- **Último trabajo**: what was done most recently and when.
-- **En curso**: unfinished work (branches, open PRs, WIP).
-- **Pendiente / siguiente paso**: what was planned next.
-- **Bloqueos**: what is waiting on someone.
-- **Notas desactualizadas**: only if found.
+## Output
+Reply in the user's language, in the chat. Omit a section with nothing to report. No text outside this template.
+```
+**Último trabajo**
+- <YYYY-MM-DD> · <what was done> · <commit sha / PR url>
+**En curso**
+| rama / PR | estado | qué falta |
+|---|---|---|
+| <branch or #N> | <WIP / review / CI failing> | <one line> |
+**Pendiente**: <what was planned next>
+**Bloqueos**: <what is waiting on whom>
+**Notas desactualizadas**: <note> — <what the repo says instead>
+**Siguiente paso sugerido**: <one concrete action>
+```

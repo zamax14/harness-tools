@@ -13,7 +13,12 @@ Goal (issues, instructions, plan file or any mix): $ARGUMENTS
 2. Gather context: read referenced issues (`gh issue view`), files and docs; inspect the repo only as much as needed.
 3. Decide which roles this goal actually needs (e.g. design, front, back, db, infra, data, test, docs). Only include roles that apply; a backend-only goal gets no design/front.
 4. Break the goal into tasks, each with: role, scope, acceptance criteria, dependencies, and which can run in parallel.
-5. Present the plan via ExitPlanMode and wait for the user's approval or changes.
+5. Present the plan via ExitPlanMode and wait for the user's approval or changes. The plan's task list uses:
+   ```
+   | # | rol | tarea | criterio de aceptación | depende de | paralelo |
+   |---|---|---|---|---|---|
+   | 1 | <role> | <scope> | <verifiable criterion> | <#s or —> | <sí/no> |
+   ```
 
 ## Phase 2: execute (after approval)
 - Spawn one subagent per task with a self-contained brief: goal, files, acceptance criteria, what to avoid. One task per agent, no mixed contexts.
@@ -24,4 +29,11 @@ Goal (issues, instructions, plan file or any mix): $ARGUMENTS
 - Keep the task list (TaskCreate/TaskUpdate) current so `/avance` can report it.
 
 ## Phase 3: close
-Reply in the user's language: tasks done, rejected or blocked, what the user must do, and the next step.
+Reply in the user's language. Omit a section with nothing to report. No text outside this template.
+```
+| # | tarea | estado | resultado / link |
+|---|---|---|---|
+| 1 | <task> | <✅ hecha / ❌ rechazada / ⛔ bloqueada> | <commit, PR or reason> |
+**Te toca**: <what the user must do>
+**Siguiente**: <next step>
+```
