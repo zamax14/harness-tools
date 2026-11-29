@@ -29,4 +29,12 @@ Use `${CLAUDE_SKILL_DIR}/../gh/gh.sh` (the `gh` skill) when it exists; otherwise
 6. `gh.sh release <tag> -` with that changelog section on stdin.
 7. If `develop` exists, merge main back into develop and push.
 8. Never force-push. If CI or a push fails, stop and report.
-9. Reply in the user's language: version, release URL, changelog section.
+9. Reply using the output below.
+
+## Output
+Reply in the user's language. Omit a section with nothing to report. No text outside this template.
+```
+**Release** `<tag>` (<major|minor|patch>, desde `<previous tag>`) · <release url>
+<changelog section, verbatim>
+**Siguiente**: <develop resynced | what failed and where>
+```
