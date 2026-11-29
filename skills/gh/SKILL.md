@@ -3,30 +3,25 @@ description: Git/GitHub shortcuts - branches, rule-checked commits, create/updat
 argument-hint: "[what to do on GitHub]"
 ---
 
-Run GitHub tasks through the bundled script; pass only the text, it handles pushing, base
-branch (`develop` if it exists, else the default branch), flags and defaults
-(PRs ready for review, repos private). It prints the resulting URL.
+Pass only the text; `S="${CLAUDE_SKILL_DIR}/gh.sh"`. Defaults: base `develop` else default
+branch, PRs ready, repos private. Every PR command prints `url head -> base | title | body: N chars`;
+trust that line, do not re-read or re-edit the PR. Body `-` = stdin (heredoc). Chain calls with `&&`.
 
 User instructions (may be empty): $ARGUMENTS
 
 ```bash
-S="${CLAUDE_SKILL_DIR}/gh.sh"
-bash "$S" branch <type/name>                                         # new branch from develop/default branch
-bash "$S" commit "<type(scope): description>" [paths...]             # stages paths (or uses what is staged), enforces the commit rules
-bash "$S" pr "<title>" ["<body>"] [--base B] [--branch B] [--draft]   # create, or edit if the branch already has an open PR
-bash "$S" stack <bottom-branch> ... <top-branch>                     # gh stack init (if needed) + submit; then set each title with: pr "<title>" "<body>" --branch B
-bash "$S" issue "<title>" ["<body>"] [--label a,b] [--milestone M] [--assignee @me]   # missing labels/milestone are created
-bash "$S" label "<name>" [color] ["<description>"]                   # create or update
+bash "$S" branch <type/name>                                   # from the base branch
+bash "$S" commit "<type(scope): description>" [paths...]       # one atomic change; enforces the commit rules
+bash "$S" pr "<title>" ["<body>"] [--branch B] [--base B] [--draft]   # create, or update the open PR
+bash "$S" stack <b1> "<title>" "<body>" <b2> "<title>" "<body>" ...   # bottom to top; init + submit + titles in one call
+bash "$S" issue "<title>" ["<body>"] [--label a,b] [--milestone M] [--assignee @me]   # creates missing labels/milestone
+bash "$S" label "<name>" [color] ["<description>"]
 bash "$S" milestone "<title>" [YYYY-MM-DD] ["<description>"]
-bash "$S" tag <tag> ["<message>"]                                    # annotated tag on HEAD + push
-bash "$S" release <tag> ["<notes>"] [--title T]                      # no notes -> generated notes
-bash "$S" repo <name> ["<description>"] [--public]                   # from the current dir; pushes if there are commits
+bash "$S" tag <tag> ["<message>"]                              # annotated + pushed
+bash "$S" release <tag> ["<notes>"] [--title T]                # no notes -> generated
+bash "$S" repo <name> ["<description>"] [--public]             # current dir; pushes if it has commits
 ```
 
-- Long bodies: pass `-` as the body and feed it through a heredoc (`<<'EOF' ... EOF`).
-- `commit` enforces `~/.claude/rules/git-commits.md` (single-line conventional message, no
-  co-authors, refuses protected branches unless `--allow-protected` because the user authorized it).
-  One logical change per call: group the diff into atomic commits and pass each one its paths.
-  PR titles follow the same `type(scope): description` format.
-- Branches that build on another unmerged branch always go through `stack`, never `pr --base <branch>`.
-- If a command fails, report its error; do not retry with raw `gh` flags that bypass the defaults.
+- `commit` refuses `main`/`master`/`develop`; pass `--allow-protected` only when the user authorized it.
+- Branches built on another unmerged branch go through `stack`, never `pr --base <branch>`.
+- On failure, report the error instead of retrying with raw `gh`.

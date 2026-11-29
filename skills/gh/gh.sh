@@ -50,6 +50,16 @@ ensure_labels() { # comma list -> create the ones the repo lacks
   done
 }
 
+# One confirmation line per PR so the caller never has to re-read it.
+PR_FMT='"\(.html_url) \(.head.ref) -> \(.base.ref) | \(.title) | body: \(.body // "" | length) chars\(if .draft then " | draft" else "" end)"'
+pr_url() { gh pr list --head "$1" --state open --json url -q '.[0].url'; }
+show_pr() { gh api "repos/{owner}/{repo}/pulls/${1##*/}" -q "$PR_FMT"; }
+edit_pr() { # url title [body]
+  # ponytail: REST instead of 'gh pr edit', which breaks on the Projects (classic) GraphQL sunset
+  local args=(-f title="$2"); [[ $# -ge 3 ]] && args+=(-f body="$3")
+  gh api -X PATCH "repos/{owner}/{repo}/pulls/${1##*/}" "${args[@]}" -q "$PR_FMT"
+}
+
 milestone_titles() { gh api --paginate 'repos/{owner}/{repo}/milestones?state=all' -q '.[].title'; }
 
 # ---------- commands ----------
@@ -82,24 +92,35 @@ case $CMD in
     in_repo; need 1 'pr "<title>" ["<body>"] [--base B] [--branch B] [--draft]'
     title=$(arg 0) body=$(arg 1) branch=${BRANCH:-$(git branch --show-current)}
     [[ -n $branch ]] || die "detached HEAD: pass --branch"
-    url=$(gh pr list --head "$branch" --state open --json url -q '.[0].url')
+    url=$(pr_url "$branch")
     if [[ -n $url ]]; then
-      # ponytail: REST instead of 'gh pr edit', which breaks on the Projects (classic) GraphQL sunset
-      args=(-f title="$title"); [[ ${#P[@]} -ge 2 ]] && args+=(-f body="$body")
-      gh api -X PATCH "repos/{owner}/{repo}/pulls/${url##*/}" "${args[@]}" >/dev/null
-      echo "$url"
+      if [[ ${#P[@]} -ge 2 ]]; then edit_pr "$url" "$title" "$body"; else edit_pr "$url" "$title"; fi
     else
       git push -q -u origin "$branch"
       args=(--head "$branch" --base "${BASE:-$(base_branch)}" --title "$title" --body "$body")
       ((DRAFT)) && args+=(--draft)
-      gh pr create "${args[@]}"
+      url=$(gh pr create "${args[@]}")
+      if [[ -n $url ]]; then show_pr "$url"; fi
     fi ;;
 
   stack)
-    in_repo; need 1 'stack <bottom-branch> ... <top-branch>'
-    gh stack view >/dev/null 2>&1 || gh stack init "${P[@]}"
-    gh stack submit --auto --open
-    gh stack view ;;
+    in_repo; need 1 'stack <branch> ["<title>" ["<body>"]] <branch> ... (bottom to top)'
+    branches=() titles=() bodies=()
+    for a in "${P[@]}"; do # an existing local branch starts an entry, the next args are its title and body
+      if git show-ref -q --verify "refs/heads/$a"; then branches+=("$a") titles+=("") bodies+=("-unset-")
+      elif [[ ${#branches[@]} -eq 0 ]]; then die "stack: '$a' is not a local branch"
+      elif [[ -z ${titles[-1]} ]]; then titles[-1]=$a
+      elif [[ ${bodies[-1]} == -unset- ]]; then bodies[-1]=$a
+      else die "stack: too many texts after branch '${branches[-1]}'"; fi
+    done
+    if ! gh stack view >/dev/null 2>&1; then out=$(gh stack init "${branches[@]}" 2>&1) || die "$out"; fi
+    out=$(gh stack submit --auto --open 2>&1) || die "$out"
+    for i in "${!branches[@]}"; do
+      url=$(pr_url "${branches[$i]}"); [[ -n $url ]] || { echo "${branches[$i]}: no open PR"; continue; }
+      if [[ -z ${titles[$i]} ]]; then show_pr "$url"
+      elif [[ ${bodies[$i]} == -unset- ]]; then edit_pr "$url" "${titles[$i]}"
+      else edit_pr "$url" "${titles[$i]}" "${bodies[$i]}"; fi
+    done ;;
 
   issue)
     in_repo; need 1 'issue "<title>" ["<body>"] [--label a,b] [--milestone M] [--assignee who]'

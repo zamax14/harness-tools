@@ -9,9 +9,11 @@ cat >"$TMP/bin/gh" <<'STUB'
 echo "$*" >>"$GH_LOG"
 case "$*" in
   "pr list --head edited"*)  echo https://x/pr/1 ;;
+  "pr list --head feat/y"*)  echo https://x/pr/7 ;;
   "label list"*)             echo bug ;;
   "api --paginate"*)         echo v1 ;;
   "repo view"*)              echo main ;;
+  "stack view"*)             exit 1 ;;
 esac
 STUB
 chmod +x "$TMP/bin/gh"
@@ -57,8 +59,13 @@ git ls-remote -q --exit-code --tags origin v0.1.0 >/dev/null && pass=$((pass + 1
 "$GHSH" release v0.1.0 >/dev/null
 check "release from existing tag" "release create v0.1.0 --title v0.1.0 --generate-notes"
 
-"$GHSH" stack feat/x feat/y >/dev/null
+git branch -q feat/y
+out=$("$GHSH" stack feat/x "feat(x): t" "body x" feat/y "feat(y): t2")
+check "stack init with branches only" "stack init feat/x feat/y"
 check "stack submit" "stack submit --auto --open"
+check "stack titles applied" "api -X PATCH repos/{owner}/{repo}/pulls/7 -f title=feat(y): t2 -q"
+grep -q "feat/x: no open PR" <<<"$out" && pass=$((pass + 1))
+fails stack "not-a-branch" "t"
 
 "$GHSH" repo demo "a demo" >/dev/null
 check "repo private and pushed" "repo create demo --source . --remote origin --private --description a demo --push"
