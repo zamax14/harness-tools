@@ -29,4 +29,15 @@ Use `${CLAUDE_SKILL_DIR}/../gh/gh.sh` (the `gh` skill) when it exists; otherwise
 3. If the work spans several dependent branches, or the branch already belongs to a stack (`gh stack view` succeeds): publish them with `gh.sh stack` (titles and bodies inline) and integrate the whole block with `gh.sh merge` instead of merging locally.
 4. If already on the target branch: commit there and push.
 5. If the merge conflicts, resolve only trivial conflicts; otherwise stop and report.
-6. Reply in the user's language with: commits created (one line each), target branch, and PR URL if one was opened.
+6. Reply using the output below.
+
+## Output
+Reply in the user's language. Omit a section with nothing to report. No text outside this template.
+```
+**Integrado en** `<target>` · <merge local | PR | stack>
+| sha | commit |
+|---|---|
+| <short-sha> | <type(scope): description> |
+**PR / stack**: <url per PR>
+**Pendiente**: <conflicts, rejected push, secrets found>
+```
