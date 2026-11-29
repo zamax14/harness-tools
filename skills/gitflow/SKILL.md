@@ -26,6 +26,7 @@ Use `${CLAUDE_SKILL_DIR}/../gh/gh.sh` (the `gh` skill) when it exists; otherwise
 
 1. Review the full diff and group changes into atomic logical commits; create each with `gh.sh commit "<message>" <paths...>` (add `--allow-protected` when committing on the target branch, which this command authorizes).
 2. If on a feature branch: commit there, push it, then merge into the target (`--no-ff`) and push the target. If the remote rejects a direct push (protected branch), open a PR with `gh.sh pr "<title>" "<body>" --base <target>` instead.
-3. If already on the target branch: commit there and push.
-4. If the merge conflicts, resolve only trivial conflicts; otherwise stop and report.
-5. Reply in the user's language with: commits created (one line each), target branch, and PR URL if one was opened.
+3. If the work spans several dependent branches, or the branch already belongs to a stack (`gh stack view` succeeds): publish them with `gh.sh stack` (titles and bodies inline) and integrate the whole block with `gh.sh merge` instead of merging locally.
+4. If already on the target branch: commit there and push.
+5. If the merge conflicts, resolve only trivial conflicts; otherwise stop and report.
+6. Reply in the user's language with: commits created (one line each), target branch, and PR URL if one was opened.
