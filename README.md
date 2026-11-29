@@ -59,7 +59,8 @@ Every item describes itself (a skill's `description`), and `harness-tools list` 
 | `workflows/` | `.claude/workflows/` |
 
 Skills here are user-invoked only (`disable-model-invocation: true`): they cost no context
-until you type the command. The exception is `gh`, which the model uses on its own for GitHub tasks.
+until you type the command. The exception is `gh`, which the model uses on its own for GitHub tasks;
+`gitflow` and `release` call it when it is installed next to them.
 
 ## Hack on it
 
