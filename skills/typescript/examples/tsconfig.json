@@ -1,0 +1,43 @@
+{
+  // Strict base for TypeScript 6.x / 7.x. Copy, then adjust the three "ADJUST" lines.
+  // Node service/library: module+moduleResolution "nodenext", types ["node"], lib without "dom".
+  // Vite/Next/Astro app: module "esnext", moduleResolution "bundler", lib with "dom", noEmit true.
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    /* Language and environment */
+    "target": "es2024",
+    "lib": ["es2024"],                  // ADJUST: add "dom" for browser code
+    "types": ["node"],                  // ADJUST: ["bun"], ["vite/client"], ... (TS 6+ default is [])
+
+    /* Modules */
+    "module": "nodenext",               // ADJUST: "esnext" (+ "bundler" below) for bundled apps
+    "moduleResolution": "nodenext",
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "noUncheckedSideEffectImports": true,
+
+    /* Type checking */
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "useUnknownInCatchVariables": true,
+
+    /* Emit (remove outDir/declaration and set "noEmit": true for apps built by a bundler) */
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+
+    /* Interop and performance */
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["src"],
+  "exclude": ["node_modules", "dist"]
+}

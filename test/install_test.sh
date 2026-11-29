@@ -13,7 +13,7 @@ run -s user -a
 check "user install links" '[[ -L $HOME/.claude/skills/gitflow ]]'
 check "manifest written" 'grep -q "skills/gitflow link" $HOME/.claude/.harness-tools'
 run -s user -a
-check "idempotent" '[[ $(wc -l <$HOME/.claude/.harness-tools) -eq $(ls -d "$(dirname "$INSTALL")"/skills/*/ | wc -l) ]]'
+check "idempotent" '[[ $(wc -l <$HOME/.claude/.harness-tools) -eq $(cd "$(dirname "$INSTALL")" && ls -d skills/*/ agents/*.md | wc -l) ]]'
 
 run -p "$PROJ" -m copy gitflow
 check "untracked copy" '[[ -f $PROJ/.claude/skills/gitflow/SKILL.md && ! -L $PROJ/.claude/skills/gitflow ]]'

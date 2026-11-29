@@ -58,9 +58,19 @@ Every item describes itself (a skill's `description`), and `harness-tools list` 
 | `output-styles/` | `.claude/output-styles/` |
 | `workflows/` | `.claude/workflows/` |
 
-Skills here are user-invoked only (`disable-model-invocation: true`): they cost no context
-until you type the command. The exception is `gh`, which the model uses on its own for GitHub tasks;
-`gitflow` and `release` call it when it is installed next to them.
+Four groups of items:
+
+- **Workflow commands** (`gitflow`, `release`, `orquesta`, `avance`, `explora`, `retoma`) are
+  user-invoked only (`disable-model-invocation: true`): they cost no context until you type the command.
+- **Tool skills** (`gh`, `img`) wrap a script the model calls on its own; `gitflow` and `release`
+  use `gh` when it is installed next to them.
+- **Knowledge skills** (`design-principles`, `design-patterns`, `software-architecture`,
+  `unix-philosophy`, `testing`, `errors-and-observability`, `secure-coding`, `api-design`,
+  `python`, `fastapi`, `databases`, `typescript`, `react`, `llm-apps`, `data-engineering`) are
+  model-invoked: only the one-line description is always loaded; the short `SKILL.md` loads when
+  relevant and the deep `references/` files only when the task needs them.
+- **Agents** (`architect`, `implementer`, `code-reviewer`, `test-writer`, `debugger`,
+  `refactorer`, `security-auditor`) preload the 2–4 knowledge skills they need.
 
 ## Hack on it
 

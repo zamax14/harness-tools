@@ -1,0 +1,115 @@
+# Template pyproject.toml for a uv-managed Python 3.12+ project (src layout).
+# Replace "acme" with your package name. Verified with uv 0.13, ruff 0.17, pyright 1.1.41x,
+# mypy 2.x, pytest 9.2. Create the skeleton with:  uv init --package acme
+# Then add deps with uv (never hand-edit versions):  uv add httpx ; uv add --dev pytest
+
+[project]
+name = "acme"
+version = "0.1.0"
+description = "One sentence that says what this does."
+readme = "README.md"
+# Libraries: the oldest Python you test in CI. Applications: the one you deploy (pin it in
+# .python-version via `uv python pin 3.14`).
+requires-python = ">=3.12"
+license = "MIT"                       # SPDX expression (PEP 639); no license classifiers
+authors = [{ name = "Your Name" }]
+classifiers = ["Programming Language :: Python :: 3", "Typing :: Typed"]
+# Runtime deps: lower bounds only (uv add writes ">=x.y"). The lockfile pins exact versions.
+dependencies = [
+    "httpx>=0.28",
+    "pydantic>=2.12",
+]
+
+[project.optional-dependencies]
+# Extras are for *users* of a library (pip install acme[cli]). Not for dev tooling.
+cli = ["typer>=0.15"]
+
+[project.scripts]
+acme = "acme.cli:main"                # console entry point -> `uv run acme`
+
+[project.urls]
+Repository = "https://github.com/you/acme"
+
+[dependency-groups]
+# PEP 735 groups: local/CI only, never published. `dev` is synced by default.
+dev = [
+    { include-group = "lint" },
+    { include-group = "test" },
+]
+lint = [
+    "ruff==0.17.6",                   # pin linters exactly: new releases add rules and break CI
+    "pyright==1.1.414",
+]
+test = [
+    "pytest>=9.0",
+    "pytest-cov>=7.0",
+]
+
+[build-system]
+# uv's own backend: fast, zero-config for src/<name>/ layouts. Swap for hatchling if you
+# need build hooks or VCS-derived versions.
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+default-groups = ["dev"]
+# Refuse to resolve to anything published in the last week (supply-chain cooldown).
+exclude-newer = "7 days"
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+# target-version is inferred from requires-python; set it only to override.
+extend-exclude = ["*.md"]             # ruff >= 0.16 also formats code blocks in Markdown
+
+[tool.ruff.lint]
+# Ruff >= 0.16 enables ~400 curated rules by default (B, UP, SIM, RUF, PL*, ASYNC, I, ...).
+# Keep that default and *extend* it; never `select = [...]` a short list that silently drops it.
+extend-select = [
+    "S",      # bandit: security (subprocess shell=True, hardcoded secrets, unsafe yaml/pickle)
+    "DTZ",    # naive datetimes
+    "PTH",    # os.path -> pathlib
+    "PT",     # pytest style
+    "N",      # pep8 naming
+    "T20",    # stray print()
+    "PERF",   # perflint
+]
+ignore = [
+    "S101",   # assert is fine; we forbid it in prod paths via review, not lint
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "PLR2004"]         # magic numbers and test credentials are fine in tests
+
+[tool.ruff.format]
+docstring-code-format = true
+
+# ---------------------------------------------------------------- type checking
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "strict"
+reportMissingTypeStubs = "none"       # untyped third-party libs: don't fail, but stay strict on ours
+reportUnnecessaryTypeIgnoreComment = "error"
+
+# If the project uses mypy instead (plugins: pydantic, django), delete [tool.pyright] and use:
+# [tool.mypy]
+# strict = true
+# warn_unreachable = true
+# enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+# plugins = ["pydantic.mypy"]
+
+# ---------------------------------------------------------------- tests
+[tool.pytest]                          # native TOML table, pytest >= 9
+strict = true                          # strict markers, config, xfail, parametrize ids
+testpaths = ["tests"]
+addopts = ["-ra", "--import-mode=importlib"]
+filterwarnings = ["error"]             # a new DeprecationWarning fails CI instead of rotting
+
+[tool.coverage.run]
+source = ["acme"]
+branch = true
+
+[tool.coverage.report]
+skip_covered = true
+show_missing = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "@overload"]
