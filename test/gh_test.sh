@@ -41,7 +41,7 @@ git branch -q develop
 check "develop preferred, draft flag" "--base develop --title t --body  --draft"
 
 "$GHSH" pr "new title" --branch edited >/dev/null
-check "existing pr is edited" "pr edit https://x/pr/1 --title new title"
+check "existing pr is edited via REST" "api -X PATCH repos/{owner}/{repo}/pulls/1 -f title=new title"
 
 echo "from stdin" | "$GHSH" issue "bug(y): z" - --label bug,ui --milestone v2 >/dev/null
 check "missing label created" "label create ui"

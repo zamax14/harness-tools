@@ -84,8 +84,9 @@ case $CMD in
     [[ -n $branch ]] || die "detached HEAD: pass --branch"
     url=$(gh pr list --head "$branch" --state open --json url -q '.[0].url')
     if [[ -n $url ]]; then
-      args=(--title "$title"); [[ ${#P[@]} -ge 2 ]] && args+=(--body "$body")
-      gh pr edit "$url" "${args[@]}" >/dev/null
+      # ponytail: REST instead of 'gh pr edit', which breaks on the Projects (classic) GraphQL sunset
+      args=(-f title="$title"); [[ ${#P[@]} -ge 2 ]] && args+=(-f body="$body")
+      gh api -X PATCH "repos/{owner}/{repo}/pulls/${url##*/}" "${args[@]}" >/dev/null
       echo "$url"
     else
       git push -q -u origin "$branch"
