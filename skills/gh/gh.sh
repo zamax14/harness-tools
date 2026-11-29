@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-shot GitHub shortcuts: pass the text, the script picks flags, base branch and defaults.
-# Usage: gh.sh <branch|commit|pr|stack|issue|label|milestone|tag|release|repo> args...   (see SKILL.md)
+# Usage: gh.sh <branch|commit|pr|stack|merge|issue|label|milestone|tag|release|repo> args...   (see SKILL.md)
 # A body argument of "-" is read from stdin.
 set -euo pipefail
 
@@ -8,7 +8,7 @@ die() { echo "gh.sh: $*" >&2; exit 1; }
 usage() { sed -n '2,4p' "$0" | cut -c3-; exit "${1:-0}"; }
 
 # ---------- args: positionals in P, flags in vars ----------
-P=() BASE="" BRANCH="" LABELS="" MILESTONE="" ASSIGNEE="" TITLE="" DRAFT=0 PUBLIC=0 PROTECTED=0
+P=() BASE="" BRANCH="" LABELS="" MILESTONE="" ASSIGNEE="" TITLE="" DRAFT=0 PUBLIC=0 PROTECTED=0 METHOD=""
 CMD=${1:-}; [[ -n $CMD ]] || usage 1; shift
 [[ $CMD =~ ^(-h|--help|help)$ ]] && usage
 while [[ $# -gt 0 ]]; do
@@ -22,6 +22,7 @@ while [[ $# -gt 0 ]]; do
     --draft)     DRAFT=1 ;;
     --public)    PUBLIC=1 ;;
     --allow-protected) PROTECTED=1 ;;
+    --merge|--squash|--rebase) METHOD=${1#--} ;;
     -h|--help)   usage ;;
     --*)         die "unknown option: $1" ;;
     *)           P+=("$1") ;;
@@ -122,6 +123,15 @@ case $CMD in
       else edit_pr "$url" "${titles[$i]}" "${bodies[$i]}"; fi
     done ;;
 
+  merge)
+    in_repo
+    gh stack view >/dev/null 2>&1 || [[ ${#P[@]} -gt 0 ]] || die "merge: current branch is not in a stack (pass a stack or PR number)"
+    args=(--yes); [[ -n $METHOD ]] && args+=(--merge-method "$METHOD")
+    [[ ${#P[@]} -gt 0 ]] && args=("${P[0]}" "${args[@]}")
+    out=$(gh stack merge "${args[@]}" 2>&1) || die "$out"
+    echo "$out" | tail -5
+    out=$(gh stack sync 2>&1) || echo "merged, but 'gh stack sync' failed: $out" ;;
+
   issue)
     in_repo; need 1 'issue "<title>" ["<body>"] [--label a,b] [--milestone M] [--assignee who]'
     args=(--title "$(arg 0)" --body "$(arg 1)")
@@ -179,5 +189,5 @@ case $CMD in
     git rev-parse -q --verify HEAD >/dev/null && args+=(--push)
     gh repo create "${args[@]}" ;;
 
-  *) die "unknown command: $CMD (branch, commit, pr, stack, issue, label, milestone, tag, release, repo)" ;;
+  *) die "unknown command: $CMD (branch, commit, pr, stack, merge, issue, label, milestone, tag, release, repo)" ;;
 esac

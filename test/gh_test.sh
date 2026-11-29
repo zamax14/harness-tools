@@ -66,6 +66,10 @@ check "stack submit" "stack submit --auto --open"
 check "stack titles applied" "api -X PATCH repos/{owner}/{repo}/pulls/7 -f title=feat(y): t2 -q"
 grep -q "feat/x: no open PR" <<<"$out" && pass=$((pass + 1))
 fails stack "not-a-branch" "t"
+fails merge                                             # not in a stack, no number
+"$GHSH" merge 5 --squash >/dev/null
+check "stack merge whole block" "stack merge 5 --yes --merge-method squash"
+check "stack synced after merge" "stack sync"
 
 "$GHSH" repo demo "a demo" >/dev/null
 check "repo private and pushed" "repo create demo --source . --remote origin --private --description a demo --push"
